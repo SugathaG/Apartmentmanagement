@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="dashboard">
+      <div class="dashboard-header">
+        <h1>Security Dashboard</h1>
+        <div class="user-info">
+          <span id="userName">Security Staff</span>
+          <button class="btn btn-small btn-danger" onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Pending Approvals</h3>
+          <p id="pendingApprovals">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Approved Today</h3>
+          <p id="approvedToday">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Active Visitors</h3>
+          <p id="activeVisitors">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Total Visitors</h3>
+          <p id="totalVisitors">0</p>
+        </div>
+      </div>
+
+      <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showSection('register')">Register Visitor</button>
+        <button class="nav-tab" onclick="showSection('pending')">Pending Approvals</button>
+        <button class="nav-tab" onclick="showSection('approved')">Approved Visitors</button>
+        <button class="nav-tab" onclick="showSection('all')">All Visitors</button>
+        <button class="nav-tab" onclick="showSection('emergency')">Emergency Contacts</button>
+        <button class="nav-tab" onclick="showSection('leave')">Leave Requests</button>
+        <button class="nav-tab" onclick="showSection('notifications')">Notifications</button>
+      </div>
+
+      <!-- Register Visitor Section -->
+      <div id="register" class="section active">
+        <h2>Register New Visitor</h2>
+        <form id="visitorForm">
+          <div class="form-group">
+            <label>Visitor Name</label>
+            <input type="text" id="visitor_name" required>
+          </div>
+          <div class="form-group">
+            <label>Visitor Phone</label>
+            <input type="text" id="visitor_phone" required>
+          </div>
+          <div class="form-group">
+            <label>Select Resident</label>
+            <select id="resident_id" required></select>
+          </div>
+          <button type="submit" class="btn btn-primary">Send Approval Request</button>
+        </form>
+      </div>
+
+      <!-- Pending Approvals Section -->
+      <div id="pending" class="section">
+        <h2>Pending Approvals</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Visitor Name</th>
+                <th>Phone</th>
+                <th>Resident</th>
+                <th>Request Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="pendingTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Approved Visitors Section -->
+      <div id="approved" class="section">
+        <h2>Approved Visitors (Awaiting Entry)</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Visitor Name</th>
+                <th>Phone</th>
+                <th>Resident</th>
+                <th>Approved Time</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="approvedTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- All Visitors Section -->
+      <div id="all" class="section">
+        <h2>All Visitor Records</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Visitor Name</th>
+                <th>Phone</th>
+                <th>Resident</th>
+                <th>Status</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+              </tr>
+            </thead>
+            <tbody id="allTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Emergency Contacts Section -->
+      <div id="emergency" class="section">
+        <h2>Emergency Contacts</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">
+          <div style="background: var(--danger-light); padding: 24px; border-radius: 12px; border-left: 4px solid var(--danger);">
+            <h3 style="color: var(--danger); margin-bottom: 12px;">🚨 Police</h3>
+            <p style="font-size: 24px; font-weight: 700; color: var(--dark);">100</p>
+            <p style="color: var(--text-light); font-size: 14px;">Emergency Police Helpline</p>
+          </div>
+          <div style="background: var(--danger-light); padding: 24px; border-radius: 12px; border-left: 4px solid var(--danger);">
+            <h3 style="color: var(--danger); margin-bottom: 12px;">🚑 Ambulance</h3>
+            <p style="font-size: 24px; font-weight: 700; color: var(--dark);">108</p>
+            <p style="color: var(--text-light); font-size: 14px;">Emergency Medical Services</p>
+          </div>
+          <div style="background: var(--warning-light); padding: 24px; border-radius: 12px; border-left: 4px solid var(--warning);">
+            <h3 style="color: var(--warning); margin-bottom: 12px;">🚒 Fire Brigade</h3>
+            <p style="font-size: 24px; font-weight: 700; color: var(--dark);">101</p>
+            <p style="color: var(--text-light); font-size: 14px;">Fire Emergency Services</p>
+          </div>
+          <div style="background: var(--info-light); padding: 24px; border-radius: 12px; border-left: 4px solid var(--info);">
+            <h3 style="color: var(--info); margin-bottom: 12px;">🏥 Hospital</h3>
+            <p style="font-size: 24px; font-weight: 700; color: var(--dark);">102</p>
+            <p style="color: var(--text-light); font-size: 14px;">Hospital Emergency</p>
+          </div>
+          <div style="background: var(--success-light); padding: 24px; border-radius: 12px; border-left: 4px solid var(--success);">
+            <h3 style="color: var(--success); margin-bottom: 12px;">👮 Women Helpline</h3>
+            <p style="font-size: 24px; font-weight: 700; color: var(--dark);">1091</p>
+            <p style="color: var(--text-light); font-size: 14px;">Women Safety Helpline</p>
+          </div>
+          <div style="background: var(--primary-light); padding: 24px; border-radius: 12px; border-left: 4px solid var(--primary);">
+            <h3 style="color: var(--primary); margin-bottom: 12px;">📞 Admin Office</h3>
+            <p style="font-size: 24px; font-weight: 700; color: var(--dark);">+91 98765 43210</p>
+            <p style="color: var(--text-light); font-size: 14px;">Apartment Admin Contact</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leave Requests Section -->
+      <div id="leave" class="section">
+        <h2>Leave Requests</h2>
+        <button class="btn btn-small btn-success" onclick="openModal('leaveModal')">Request Leave</button>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Requested On</th>
+              </tr>
+            </thead>
+            <tbody id="leaveTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Notifications Section -->
+      <div id="notifications" class="section">
+        <h2>Notifications from Admin</h2>
+        <div id="notificationsContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leave Modal -->
+  <div id="leaveModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Request Leave</h2>
+        <span class="close" onclick="closeModal('leaveModal')">&times;</span>
+      </div>
+      <form id="leaveForm">
+        <div class="form-group">
+          <label>Start Date</label>
+          <input type="date" id="leave_start" required>
+        </div>
+        <div class="form-group">
+          <label>End Date</label>
+          <input type="date" id="leave_end" required>
+        </div>
+        <div class="form-group">
+          <label>Reason</label>
+          <textarea id="leave_reason" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit Request</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/utils.js"></script>
+  <script>
+    checkAuth();
+    const user = getUserInfo();
+
+    function showSection(section) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(section).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    function openModal(modalId) {
+      if (modalId === 'leaveModal') {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('leave_start').setAttribute('min', today);
+        document.getElementById('leave_end').setAttribute('min', today);
+      }
+      document.getElementById(modalId).style.display = 'block';
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).style.display = 'none';
+    }
+
+    async function loadProfile() {
+      try {
+        const profile = await apiCall('/security/profile');
+        document.getElementById('userName').textContent = profile.name;
+      } catch (error) {
+        console.error('Error loading profile');
+      }
+    }
+
+    async function loadResidents() {
+      try {
+        const residents = await apiCall('/resident');
+        const select = document.getElementById('resident_id');
+        select.innerHTML = '<option value="">Select Resident</option>' + 
+          residents.map(res => 
+            `<option value="${res._id}">${res.name} - Apt ${res.apartmentNumber}</option>`
+          ).join('');
+      } catch (error) {
+        console.error('Error loading residents');
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const visitors = await apiCall('/visitor');
+        const today = new Date().toDateString();
+        
+        document.getElementById('totalVisitors').textContent = visitors.length;
+        document.getElementById('pendingApprovals').textContent = 
+          visitors.filter(v => v.request_status === 'Pending').length;
+        document.getElementById('approvedToday').textContent = 
+          visitors.filter(v => v.request_status === 'Approved' && 
+            new Date(v.check_in_time).toDateString() === today).length;
+        document.getElementById('activeVisitors').textContent = 
+          visitors.filter(v => v.request_status === 'Approved' && !v.check_out_time).length;
+      } catch (error) {
+        console.error('Error loading stats');
+      }
+    }
+
+    async function loadPendingVisitors() {
+      try {
+        const visitors = await apiCall('/visitor');
+        const pending = visitors.filter(v => v.request_status === 'Pending');
+        
+        const tbody = document.getElementById('pendingTable');
+        tbody.innerHTML = pending.map(vis => `
+          <tr>
+            <td>${vis.visitor_name}</td>
+            <td>${vis.phone}</td>
+            <td>${vis.resident_id?.name || 'N/A'}</td>
+            <td>${formatDate(vis.check_in_time)}</td>
+            <td><span class="badge badge-pending">Waiting for Approval</span></td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading pending visitors');
+      }
+    }
+
+    async function loadApprovedVisitors() {
+      try {
+        const visitors = await apiCall('/visitor');
+        const approved = visitors.filter(v => v.request_status === 'Approved' && !v.check_out_time);
+        
+        const tbody = document.getElementById('approvedTable');
+        tbody.innerHTML = approved.map(vis => `
+          <tr>
+            <td>${vis.visitor_name}</td>
+            <td>${vis.phone}</td>
+            <td>${vis.resident_id?.name || 'N/A'}</td>
+            <td>${formatDate(vis.check_in_time)}</td>
+            <td>
+              <button class="btn btn-small btn-success" onclick="allowEntry('${vis._id}')">Allow Entry</button>
+              <button class="btn btn-small btn-danger" onclick="checkOut('${vis._id}')">Check Out</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading approved visitors');
+      }
+    }
+
+    async function loadAllVisitors() {
+      try {
+        const visitors = await apiCall('/visitor');
+        const tbody = document.getElementById('allTable');
+        tbody.innerHTML = visitors.map(vis => `
+          <tr>
+            <td>${vis.visitor_name}</td>
+            <td>${vis.phone}</td>
+            <td>${vis.resident_id?.name || 'N/A'}</td>
+            <td><span class="badge badge-${vis.request_status.toLowerCase()}">${vis.request_status}</span></td>
+            <td>${formatDate(vis.check_in_time)}</td>
+            <td>${vis.check_out_time ? formatDate(vis.check_out_time) : 'N/A'}</td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading all visitors');
+      }
+    }
+
+    async function loadMyLeaves() {
+      try {
+        const leaves = await apiCall('/leave/my-leaves');
+        const tbody = document.getElementById('leaveTable');
+        tbody.innerHTML = leaves.map(leave => `
+          <tr>
+            <td>${new Date(leave.startDate).toLocaleDateString()}</td>
+            <td>${new Date(leave.endDate).toLocaleDateString()}</td>
+            <td>${leave.reason}</td>
+            <td><span class="badge badge-${leave.status.toLowerCase()}">${leave.status}</span></td>
+            <td>${formatDate(leave.createdAt)}</td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading leaves');
+      }
+    }
+
+    async function loadNotifications() {
+      try {
+        const notifications = await apiCall('/notification/my-notifications');
+        const container = document.getElementById('notificationsContainer');
+        
+        if (notifications.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--text-light); padding: 40px;">No notifications</p>';
+          return;
+        }
+        
+        container.innerHTML = notifications.map(notif => `
+          <div style="background: ${notif.isRead ? 'white' : 'var(--primary-light)'}; padding: 20px; border-radius: 12px; margin-bottom: 16px; border-left: 4px solid var(--primary);">
+            <h4 style="margin-bottom: 8px;">${notif.title}</h4>
+            <p style="color: var(--text); margin-bottom: 8px;">${notif.message}</p>
+            <p style="font-size: 12px; color: var(--text-light);">${formatDate(notif.createdAt)}</p>
+            ${!notif.isRead ? `<button class="btn btn-small" onclick="markAsRead('${notif._id}')" style="margin-top: 8px;">Mark as Read</button>` : ''}
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading notifications');
+      }
+    }
+
+    document.getElementById('visitorForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const data = {
+        visitor_name: document.getElementById('visitor_name').value,
+        phone: document.getElementById('visitor_phone').value,
+        resident_id: document.getElementById('resident_id').value
+      };
+
+      try {
+        await apiCall('/visitor', 'POST', data);
+        showNotification('Visitor request sent to resident for approval');
+        document.getElementById('visitorForm').reset();
+        loadStats();
+        loadPendingVisitors();
+      } catch (error) {
+        console.error('Error registering visitor');
+      }
+    });
+
+    document.getElementById('leaveForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userData = getUserInfo();
+      try {
+        await apiCall('/leave', 'POST', {
+          staffType: 'security',
+          staffId: userData.id || userData._id,
+          staffName: userData.name,
+          startDate: document.getElementById('leave_start').value,
+          endDate: document.getElementById('leave_end').value,
+          reason: document.getElementById('leave_reason').value
+        });
+        showNotification('Leave request submitted');
+        closeModal('leaveModal');
+        e.target.reset();
+        loadMyLeaves();
+      } catch (error) {
+        console.error('Error submitting leave');
+      }
+    });
+
+    async function allowEntry(id) {
+      showNotification('Visitor entry allowed');
+      loadStats();
+    }
+
+    async function checkOut(id) {
+      try {
+        await apiCall(`/visitor/${id}/checkout`, 'PUT');
+        showNotification('Visitor checked out successfully');
+        loadStats();
+        loadApprovedVisitors();
+        loadAllVisitors();
+      } catch (error) {
+        console.error('Error checking out visitor');
+      }
+    }
+
+    async function markAsRead(id) {
+      try {
+        await apiCall(`/notification/${id}/read`, 'PUT');
+        loadNotifications();
+      } catch (error) {}
+    }
+
+    // Auto-refresh every 5 seconds
+    setInterval(() => {
+      loadStats();
+      loadPendingVisitors();
+      loadApprovedVisitors();
+      loadNotifications();
+    }, 5000);
+
+    // Initial load
+    loadProfile();
+    loadResidents();
+    loadStats();
+    loadPendingVisitors();
+    loadApprovedVisitors();
+    loadAllVisitors();
+    loadMyLeaves();
+    loadNotifications();
+  </script>
+</body>
+</html>

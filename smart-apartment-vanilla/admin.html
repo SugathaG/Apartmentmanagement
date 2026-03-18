@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | SmartApart Premium</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="fade-in">
+    <div class="dashboard-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">SmartApart</div>
+            <ul class="nav-links">
+                <li><a href="#overview" class="nav-link active"><i class="fas fa-grid-2"></i> Overview</a></li>
+                <li><a href="#residents" class="nav-link"><i class="fas fa-users-viewfinder"></i> Residents</a></li>
+                <li><a href="#staff" class="nav-link"><i class="fas fa-shield-halved"></i> Security Staff</a></li>
+                <li><a href="#notifications" class="nav-link"><i class="fas fa-bell"></i> Broadcast</a></li>
+                <li><a href="#maintenance" class="nav-link"><i class="fas fa-tools"></i> Maintenance</a></li>
+            </ul>
+            <div style="margin-top: auto;">
+                <a href="index.html" class="nav-link"><i class="fas fa-power-off"></i> Logout</a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <h1>Admin Control Center</h1>
+                <div class="user-profile" style="display: flex; align-items: center; gap: 1rem;">
+                    <span style="color: var(--text-secondary);">Premium Account</span>
+                    <div style="width: 45px; height: 45px; border-radius: 50%; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-weight: 700;">AD</div>
+                </div>
+            </header>
+
+            <!-- Stats Overview -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span style="color: var(--text-secondary); font-size: 0.875rem;">Revenue This Month</span>
+                    <span class="stat-value">$42,500.00</span>
+                </div>
+                <div class="stat-card">
+                    <span style="color: var(--text-secondary); font-size: 0.875rem;">Maintenance Load</span>
+                    <span class="stat-value">85%</span>
+                </div>
+                <div class="stat-card">
+                    <span style="color: var(--text-secondary); font-size: 0.875rem;">Registered Visitors</span>
+                    <span class="stat-value">1,204</span>
+                </div>
+            </div>
+
+            <!-- BROADCAST SECTION -->
+            <section class="card" id="notifications">
+                <h3><i class="fas fa-bullhorn" style="color: var(--primary);"></i> Global Broadcast Center</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Send instant notifications to specific groups or everyone.</p>
+                <form id="broadcastForm">
+                    <div class="checkbox-group">
+                        <label class="checkbox-item"><input type="checkbox" name="target" value="residents"> Residents</label>
+                        <label class="checkbox-item"><input type="checkbox" name="target" value="maintenance"> Maintenance</label>
+                        <label class="checkbox-item"><input type="checkbox" name="target" value="security"> Security</label>
+                        <label class="checkbox-item"><input type="checkbox" id="selectAll"> <b>Select All</b></label>
+                    </div>
+                    <textarea class="form-control" rows="3" placeholder="Write your announcement here..." required></textarea>
+                    <button type="submit" class="btn btn-primary" style="width: auto;">Send Broadcast</button>
+                </form>
+            </section>
+
+            <!-- RESIDENTS & BILLING -->
+            <section class="card" id="residents">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3>Resident Management</h3>
+                    <button class="btn btn-primary" onclick="openBillingModal()" style="width: auto;"><i class="fas fa-plus"></i> Issue New Bill</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Resident</th>
+                            <th>Apartment</th>
+                            <th>Status</th>
+                            <th>Last Bill</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Alice Johnson</td>
+                            <td>A-101</td>
+                            <td><span class="badge badge-success">Active</span></td>
+                            <td>$1,200 (Paid)</td>
+                            <td><button class="btn btn-primary" style="padding: 0.5rem 1rem;">View Profile</button></td>
+                        </tr>
+                        <tr>
+                            <td>Mark Spencer</td>
+                            <td>B-204</td>
+                            <td><span class="badge badge-warning">Pending</span></td>
+                            <td>$1,540 (Unpaid)</td>
+                            <td><button class="btn btn-primary" style="padding: 0.5rem 1rem;">Send Reminder</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- SECURITY STAFF ASSIGNMENTS -->
+            <section class="card" id="staff">
+                <h3>Security Staff & Assignments</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1rem;">
+                    <div class="staff-list">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Staff Name</th>
+                                    <th>Shift</th>
+                                    <th>Gate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Officer Ray</td>
+                                    <td>08:00 - 16:00</td>
+                                    <td>Gate 1</td>
+                                </tr>
+                                <tr>
+                                    <td>Officer Sarah</td>
+                                    <td>16:00 - 00:00</td>
+                                    <td>Gate 3</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="assignment-form" style="background: rgba(15,23,42,0.4); padding: 1.5rem; border-radius: 1rem; border: 1px solid var(--border);">
+                        <h4>Update Assignment</h4>
+                        <form id="staffForm" style="margin-top: 1rem;">
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Select Staff</label>
+                            <select class="form-control">
+                                <option>Officer Ray</option>
+                                <option>Officer Sarah</option>
+                                <option>Officer James</option>
+                            </select>
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Gate Number</label>
+                            <input type="text" class="form-control" placeholder="e.g. Gate 2">
+                            <label style="font-size: 0.8rem; color: var(--text-secondary);">Shift Timing</label>
+                            <input type="text" class="form-control" placeholder="e.g. 00:00 - 08:00">
+                            <button class="btn btn-primary">Save Assignment</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="billingModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>Issue New Bill</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem;">Setup monthly maintenance or utility bills.</p>
+            <form id="billForm">
+                <select class="form-control" required>
+                    <option value="" disabled selected>Select Resident</option>
+                    <option>Alice Johnson (A-101)</option>
+                    <option>Mark Spencer (B-204)</option>
+                    <option>All Residents</option>
+                </select>
+                <input type="number" class="form-control" placeholder="Amount ($)" required>
+                <input type="text" class="form-control" placeholder="Description (e.g. March Maintenance)" required>
+                <div style="display: flex; gap: 1rem;">
+                    <button type="button" class="btn" style="background: #334155; color: white; flex: 1;" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Generate Bill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openBillingModal() {
+            document.getElementById('billingModal').style.display = 'flex';
+        }
+        function closeModal() {
+            document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+        }
+        document.getElementById('broadcastForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('Broadcast message has been queued and sent to selected groups!');
+            e.target.reset();
+        });
+        document.getElementById('billForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('Bill generated successfully and sent to the resident(s)!');
+            closeModal();
+        });
+        document.getElementById('selectAll').onclick = function() {
+            const checkboxes = document.getElementsByName('target');
+            for(let checkbox of checkboxes) {
+                checkbox.checked = this.checked;
+            }
+        }
+    </script>
+</body>
+</html>

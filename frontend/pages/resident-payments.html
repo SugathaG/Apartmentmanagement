@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payments - Resident</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="dashboard-header">
+      <h1>Payments</h1>
+      <div class="user-info">
+        <span id="userName"></span>
+        <button class="btn btn-small" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <nav class="nav-links">
+      <a href="resident-dashboard.html">Dashboard</a>
+      <a href="resident-visitors.html">My Visitors</a>
+      <a href="resident-maintenance.html">Maintenance</a>
+      <a href="resident-payments.html" class="active">Payments</a>
+    </nav>
+
+    <main>
+      <section class="payment-summary-section">
+        <h2>Payment Summary</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Current Month Due</h3>
+            <p id="currentMonthDue">₹0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Total Outstanding</h3>
+            <p id="totalOutstanding">₹0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Last Payment</h3>
+            <p id="lastPayment">No payment</p>
+          </div>
+          <div class="stat-card">
+            <h3>Payment Status</h3>
+            <p id="paymentStatus">No dues</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="payment-history-section">
+        <h2>Payment History</h2>
+        <div class="filter-tabs">
+          <button class="filter-btn active" data-period="all">All Time</button>
+          <button class="filter-btn" data-period="current">Current Month</button>
+          <button class="filter-btn" data-period="last3">Last 3 Months</button>
+          <button class="filter-btn" data-period="last6">Last 6 Months</button>
+        </div>
+
+        <div class="table-container">
+          <table class="payment-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Amount</th>
+                <th>Due Date</th>
+                <th>Payment Date</th>
+                <th>Status</th>
+                <th>Method</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="paymentHistoryBody">
+              <!-- Payment history will be populated here -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="make-payment-section">
+        <h2>Make Payment</h2>
+        <form id="paymentForm">
+          <div class="form-group">
+            <label for="paymentMonth">Select Month</label>
+            <select id="paymentMonth" required>
+              <!-- Options will be populated dynamically -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="amount">Amount</label>
+            <input type="number" id="amount" required readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="paymentMethod">Payment Method</label>
+            <select id="paymentMethod" required>
+              <option value="">Select payment method...</option>
+              <option value="cash">Cash</option>
+              <option value="bank_transfer">Bank Transfer</option>
+              <option value="upi">UPI</option>
+              <option value="cheque">Cheque</option>
+              <option value="online">Online Payment</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="transactionId">Transaction ID (if applicable)</label>
+            <input type="text" id="transactionId" placeholder="Enter transaction reference">
+          </div>
+
+          <div class="form-group">
+            <label for="notes">Notes</label>
+            <textarea id="notes" placeholder="Additional notes..."></textarea>
+          </div>
+
+          <button type="submit" class="btn">Process Payment</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div id="paymentModal" class="modal">
+    <div class="modal-content">
+      <h3>Confirm Payment</h3>
+      <div id="paymentDetails"></div>
+      <div class="modal-actions">
+        <button class="btn btn-success" id="confirmPayment">Confirm Payment</button>
+        <button class="btn btn-secondary" id="cancelPayment">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/utils.js"></script>
+  <script>
+    let currentFilter = 'all';
+    let pendingPayments = [];
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAuth();
+      loadUserInfo();
+      loadPaymentHistory();
+      loadPendingPayments();
+    });
+
+    // Load user info
+    function loadUserInfo() {
+      const user = getUserInfo();
+      document.getElementById('userName').textContent = user.name;
+    }
+
+    // Load payment history
+    async function loadPaymentHistory() {
+      try {
+        const payments = await apiCall('/payment/my-payments');
+        displayPaymentHistory(payments);
+        updatePaymentSummary(payments);
+      } catch (error) {
+        console.error('Error loading payment history:', error);
+      }
+    }
+
+    // Load pending payments
+    async function loadPendingPayments() {
+      try {
+        const payments = await apiCall('/payment/pending');
+        pendingPayments = payments;
+        populatePaymentMonths();
+      } catch (error) {
+        console.error('Error loading pending payments:', error);
+      }
+    }
+
+    // Display payment history
+    function displayPaymentHistory(payments) {
+      const tbody = document.getElementById('paymentHistoryBody');
+      tbody.innerHTML = '';
+
+      const filteredPayments = filterPaymentsByPeriod(payments, currentFilter);
+
+      if (filteredPayments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #666;">No payment records found</td></tr>';
+        return;
+      }
+
+      filteredPayments.forEach(payment => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${payment.month}</td>
+          <td>₹${payment.amount}</td>
+          <td>${formatDate(payment.dueDate)}</td>
+          <td>${payment.paymentDate ? formatDate(payment.paymentDate) : 'Not paid'}</td>
+          <td><span class="status ${payment.status.toLowerCase().replace(' ', '-')}">${payment.status}</span></td>
+          <td>${payment.method || 'N/A'}</td>
+          <td>
+            ${payment.status === 'Pending' ? 
+              `<button class="btn btn-small btn-success" onclick="showPaymentModal('${payment._id}')">Pay Now</button>` : 
+              payment.receipt ? 
+              `<button class="btn btn-small btn-info" onclick="downloadReceipt('${payment._id}')">Receipt</button>` : 
+              ''}
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // Update payment summary
+    function updatePaymentSummary(payments) {
+      const currentMonth = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const currentMonthPayment = payments.find(p => p.month === currentMonth);
+      
+      const outstanding = payments
+        .filter(p => p.status === 'Pending')
+        .reduce((sum, p) => sum + p.amount, 0);
+
+      const lastPayment = payments
+        .filter(p => p.status === 'Paid')
+        .sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate))[0];
+
+      document.getElementById('currentMonthDue').textContent = 
+        currentMonthPayment ? `₹${currentMonthPayment.amount}` : '₹0';
+      document.getElementById('totalOutstanding').textContent = `₹${outstanding}`;
+      document.getElementById('lastPayment').textContent = 
+        lastPayment ? formatDate(lastPayment.paymentDate) : 'No payment';
+      document.getElementById('paymentStatus').textContent = 
+        outstanding > 0 ? `₹${outstanding} due` : 'No dues';
+    }
+
+    // Filter payments by period
+    function filterPaymentsByPeriod(payments, period) {
+      if (period === 'all') return payments;
+      
+      const now = new Date();
+      const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      
+      return payments.filter(payment => {
+        const paymentDate = new Date(payment.dueDate);
+        
+        switch (period) {
+          case 'current':
+            return paymentDate >= currentMonth;
+          case 'last3':
+            const threeMonthsAgo = new Date(currentMonth.getTime() - 3 * 30 * 24 * 60 * 60 * 1000);
+            return paymentDate >= threeMonthsAgo;
+          case 'last6':
+            const sixMonthsAgo = new Date(currentMonth.getTime() - 6 * 30 * 24 * 60 * 60 * 1000);
+            return paymentDate >= sixMonthsAgo;
+          default:
+            return true;
+        }
+      });
+    }
+
+    // Populate payment months dropdown
+    function populatePaymentMonths() {
+      const select = document.getElementById('paymentMonth');
+      select.innerHTML = '<option value="">Select month...</option>';
+      
+      pendingPayments.forEach(payment => {
+        const option = document.createElement('option');
+        option.value = payment._id;
+        option.textContent = `${payment.month} - ₹${payment.amount} (${payment.status})`;
+        option.disabled = payment.status !== 'Pending';
+        select.appendChild(option);
+      });
+    }
+
+    // Update amount when month is selected
+    document.getElementById('paymentMonth').addEventListener('change', function() {
+      const payment = pendingPayments.find(p => p._id === this.value);
+      document.getElementById('amount').value = payment ? payment.amount : '';
+    });
+
+    // Filter tabs
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentFilter = this.dataset.period;
+        loadPaymentHistory();
+      });
+    });
+
+    // Show payment modal
+    function showPaymentModal(paymentId) {
+      const payment = pendingPayments.find(p => p._id === paymentId);
+      if (!payment) return;
+
+      document.getElementById('paymentDetails').innerHTML = `
+        <div class="payment-detail-card">
+          <p><strong>Month:</strong> ${payment.month}</p>
+          <p><strong>Amount:</strong> ₹${payment.amount}</p>
+          <p><strong>Due Date:</strong> ${formatDate(payment.dueDate)}</p>
+          <p><strong>Payment Method:</strong> ${document.getElementById('paymentMethod').value || 'Not selected'}</p>
+        </div>
+      `;
+      
+      document.getElementById('paymentModal').style.display = 'block';
+      window.currentPaymentId = paymentId;
+    }
+
+    // Submit payment form
+    document.getElementById('paymentForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const paymentId = document.getElementById('paymentMonth').value;
+      if (paymentId) {
+        showPaymentModal(paymentId);
+      }
+    });
+
+    // Confirm payment
+    document.getElementById('confirmPayment').addEventListener('click', async () => {
+      const paymentData = {
+        method: document.getElementById('paymentMethod').value,
+        transactionId: document.getElementById('transactionId').value,
+        notes: document.getElementById('notes').value
+      };
+
+      try {
+        await apiCall(`/payment/${window.currentPaymentId}/pay`, 'POST', paymentData);
+        showNotification('Payment processed successfully!');
+        document.getElementById('paymentModal').style.display = 'none';
+        document.getElementById('paymentForm').reset();
+        loadPaymentHistory();
+        loadPendingPayments();
+      } catch (error) {
+        console.error('Error processing payment:', error);
+      }
+    });
+
+    // Cancel payment
+    document.getElementById('cancelPayment').addEventListener('click', () => {
+      document.getElementById('paymentModal').style.display = 'none';
+    });
+
+    // Download receipt
+    function downloadReceipt(paymentId) {
+      // In a real application, this would generate and download a PDF receipt
+      showNotification('Receipt download feature coming soon!');
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const modal = document.getElementById('paymentModal');
+      if (event.target === modal) {
+        modal.style.display = 'none';
+      }
+    }
+  </script>
+
+  <style>
+    .payment-summary-section,
+    .payment-history-section,
+    .make-payment-section {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    .payment-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .payment-table th,
+    .payment-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .payment-table th {
+      background: #f8f9fa;
+      font-weight: 600;
+    }
+
+    .status {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status.pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .status.paid {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status.overdue {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border: 1px solid #ddd;
+      background: white;
+      cursor: pointer;
+      border-radius: 5px;
+      transition: all 0.3s;
+    }
+
+    .filter-btn.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+      background-color: white;
+      margin: 15% auto;
+      padding: 20px;
+      border-radius: 10px;
+      width: 80%;
+      max-width: 500px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .payment-detail-card {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .payment-detail-card p {
+      margin: 10px 0;
+      color: #333;
+    }
+
+    @media (max-width: 768px) {
+      .filter-tabs {
+        flex-wrap: wrap;
+      }
+      
+      .table-container {
+        overflow-x: auto;
+      }
+      
+      .payment-table {
+        min-width: 600px;
+      }
+    }
+  </style>
+</body>
+</html>

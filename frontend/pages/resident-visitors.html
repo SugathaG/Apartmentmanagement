@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Visitors - Resident</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="dashboard-header">
+      <h1>My Visitors</h1>
+      <div class="user-info">
+        <span id="userName"></span>
+        <button class="btn btn-small" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <nav class="nav-links">
+      <a href="resident-dashboard.html">Dashboard</a>
+      <a href="resident-visitors.html" class="active">My Visitors</a>
+      <a href="resident-maintenance.html">Maintenance</a>
+      <a href="resident-payments.html">Payments</a>
+    </nav>
+
+    <main>
+      <section class="visitor-requests-section">
+        <h2>Pending Visitor Requests</h2>
+        <div id="pendingRequests" class="visitor-requests">
+          <!-- Pending requests will be populated here -->
+        </div>
+      </section>
+
+      <section class="visitor-history-section">
+        <h2>Visitor History</h2>
+        <div class="filter-tabs">
+          <button class="filter-btn active" data-period="all">All Time</button>
+          <button class="filter-btn" data-period="today">Today</button>
+          <button class="filter-btn" data-period="week">This Week</button>
+          <button class="filter-btn" data-period="month">This Month</button>
+        </div>
+
+        <div class="table-container">
+          <table class="visitor-table">
+            <thead>
+              <tr>
+                <th>Visitor Name</th>
+                <th>Phone</th>
+                <th>Purpose</th>
+                <th>Security Staff</th>
+                <th>Status</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+              </tr>
+            </thead>
+            <tbody id="visitorHistoryBody">
+              <!-- Visitor history will be populated here -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="visitorActionModal" class="modal">
+    <div class="modal-content">
+      <h3>Visitor Request</h3>
+      <div id="visitorDetails"></div>
+      <div class="modal-actions">
+        <button class="btn btn-success" id="approveBtn">Approve Entry</button>
+        <button class="btn btn-danger" id="rejectBtn">Reject Entry</button>
+        <button class="btn btn-secondary" id="closeBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/utils.js"></script>
+  <script>
+    let currentFilter = 'all';
+    let currentVisitorId = null;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAuth();
+      loadUserInfo();
+      loadPendingRequests();
+      loadVisitorHistory();
+    });
+
+    // Load user info
+    function loadUserInfo() {
+      const user = getUserInfo();
+      document.getElementById('userName').textContent = user.name;
+    }
+
+    // Load pending visitor requests
+    async function loadPendingRequests() {
+      try {
+        const requests = await apiCall('/visitor/pending');
+        displayPendingRequests(requests);
+      } catch (error) {
+        console.error('Error loading pending requests:', error);
+      }
+    }
+
+    // Display pending requests
+    function displayPendingRequests(requests) {
+      const container = document.getElementById('pendingRequests');
+      
+      if (requests.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #666;">No pending visitor requests</p>';
+        return;
+      }
+
+      container.innerHTML = requests.map(request => `
+        <div class="visitor-request-card">
+          <div class="visitor-info">
+            <h4>${request.visitor_name}</h4>
+            <p><strong>Phone:</strong> ${request.phone}</p>
+            <p><strong>Purpose:</strong> ${request.purpose || 'Not specified'}</p>
+            <p><strong>Security Staff:</strong> ${request.security_id?.name || 'N/A'}</p>
+            <p><strong>Time:</strong> ${formatDate(request.check_in_time)}</p>
+          </div>
+          <div class="visitor-actions">
+            <button class="btn btn-success btn-small" onclick="showActionModal('${request._id}')">Review Request</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Load visitor history
+    async function loadVisitorHistory() {
+      try {
+        const history = await apiCall('/visitor/my-visitors');
+        displayVisitorHistory(history);
+      } catch (error) {
+        console.error('Error loading visitor history:', error);
+      }
+    }
+
+    // Display visitor history
+    function displayVisitorHistory(history) {
+      const tbody = document.getElementById('visitorHistoryBody');
+      tbody.innerHTML = '';
+
+      const filteredHistory = filterHistoryByPeriod(history, currentFilter);
+
+      if (filteredHistory.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #666;">No visitor records found</td></tr>';
+        return;
+      }
+
+      filteredHistory.forEach(visitor => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${visitor.visitor_name}</td>
+          <td>${visitor.phone}</td>
+          <td>${visitor.purpose || 'N/A'}</td>
+          <td>${visitor.security_id?.name || 'N/A'}</td>
+          <td><span class="status ${visitor.request_status.toLowerCase()}">${visitor.request_status}</span></td>
+          <td>${formatDate(visitor.check_in_time)}</td>
+          <td>${visitor.check_out_time ? formatDate(visitor.check_out_time) : 'Not checked out'}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // Filter history by period
+    function filterHistoryByPeriod(history, period) {
+      if (period === 'all') return history;
+      
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      
+      return history.filter(visitor => {
+        const visitDate = new Date(visitor.check_in_time);
+        
+        switch (period) {
+          case 'today':
+            return visitDate >= today;
+          case 'week':
+            const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+            return visitDate >= weekAgo;
+          case 'month':
+            const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+            return visitDate >= monthAgo;
+          default:
+            return true;
+        }
+      });
+    }
+
+    // Filter tabs
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentFilter = this.dataset.period;
+        loadVisitorHistory();
+      });
+    });
+
+    // Show action modal
+    function showActionModal(visitorId) {
+      currentVisitorId = visitorId;
+      document.getElementById('visitorActionModal').style.display = 'block';
+      
+      // Get visitor details
+      apiCall(`/visitor/${visitorId}`).then(visitor => {
+        document.getElementById('visitorDetails').innerHTML = `
+          <div class="visitor-detail-card">
+            <p><strong>Visitor Name:</strong> ${visitor.visitor_name}</p>
+            <p><strong>Phone:</strong> ${visitor.phone}</p>
+            <p><strong>Purpose:</strong> ${visitor.purpose || 'Not specified'}</p>
+            <p><strong>Security Staff:</strong> ${visitor.security_id?.name || 'N/A'}</p>
+            <p><strong>Request Time:</strong> ${formatDate(visitor.check_in_time)}</p>
+          </div>
+        `;
+      }).catch(err => console.error(err));
+    }
+
+    // Approve visitor
+    document.getElementById('approveBtn').addEventListener('click', async () => {
+      try {
+        await apiCall(`/visitor/${currentVisitorId}/status`, 'PUT', { request_status: 'Approved' });
+        showNotification('Visitor approved! Security has been notified.');
+        document.getElementById('visitorActionModal').style.display = 'none';
+        loadPendingRequests();
+        loadVisitorHistory();
+      } catch (error) {
+        console.error('Error approving visitor:', error);
+      }
+    });
+
+    // Reject visitor
+    document.getElementById('rejectBtn').addEventListener('click', async () => {
+      try {
+        await apiCall(`/visitor/${currentVisitorId}/status`, 'PUT', { request_status: 'Rejected' });
+        showNotification('Visitor request rejected!');
+        document.getElementById('visitorActionModal').style.display = 'none';
+        loadPendingRequests();
+        loadVisitorHistory();
+      } catch (error) {
+        console.error('Error rejecting visitor:', error);
+      }
+    });
+
+    // Close modal
+    document.getElementById('closeBtn').addEventListener('click', () => {
+      document.getElementById('visitorActionModal').style.display = 'none';
+    });
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const modal = document.getElementById('visitorActionModal');
+      if (event.target === modal) {
+        modal.style.display = 'none';
+      }
+    }
+
+    // Auto-refresh pending requests every 30 seconds
+    setInterval(loadPendingRequests, 30000);
+  </script>
+
+  <style>
+    .visitor-requests-section,
+    .visitor-history-section {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    .visitor-request-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      background: #f9f9f9;
+    }
+
+    .visitor-info h4 {
+      margin: 0 0 10px 0;
+      color: #333;
+    }
+
+    .visitor-info p {
+      margin: 5px 0;
+      color: #666;
+    }
+
+    .visitor-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .visitor-detail-card {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .visitor-detail-card p {
+      margin: 10px 0;
+      color: #333;
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border: 1px solid #ddd;
+      background: white;
+      cursor: pointer;
+      border-radius: 5px;
+      transition: all 0.3s;
+    }
+
+    .filter-btn.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .visitor-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .visitor-table th,
+    .visitor-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .visitor-table th {
+      background: #f8f9fa;
+      font-weight: 600;
+    }
+
+    .status {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status.pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .status.approved {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status.rejected {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+      background-color: white;
+      margin: 10% auto;
+      padding: 20px;
+      border-radius: 10px;
+      width: 80%;
+      max-width: 500px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .visitor-request-card {
+        flex-direction: column;
+        gap: 15px;
+      }
+      
+      .visitor-actions {
+        width: 100%;
+        justify-content: flex-end;
+      }
+      
+      .filter-tabs {
+        flex-wrap: wrap;
+      }
+      
+      .table-container {
+        overflow-x: auto;
+      }
+      
+      .visitor-table {
+        min-width: 600px;
+      }
+    }
+  </style>
+</body>
+</html>

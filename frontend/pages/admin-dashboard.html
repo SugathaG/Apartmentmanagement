@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="dashboard">
+      <div class="dashboard-header">
+        <h1>Admin Dashboard</h1>
+        <div class="user-info">
+          <span id="adminName">Admin</span>
+          <button class="btn btn-small btn-danger" onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Total Apartments</h3>
+          <p id="totalApartments">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Total Residents</h3>
+          <p id="totalResidents">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Pending Requests</h3>
+          <p id="pendingRequests">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Security Staff</h3>
+          <p id="totalSecurity">0</p>
+        </div>
+      </div>
+
+      <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showSection('apartments')">Apartments</button>
+        <button class="nav-tab" onclick="showSection('residents')">Residents</button>
+        <button class="nav-tab" onclick="showSection('amenities')">Amenity Bookings</button>
+        <button class="nav-tab" onclick="showSection('maintenance')">Maintenance</button>
+        <button class="nav-tab" onclick="showSection('security')">Security Staff</button>
+        <button class="nav-tab" onclick="showSection('maintenanceStaff')">Maintenance Staff</button>
+        <button class="nav-tab" onclick="showSection('notifications')">Notifications</button>
+        <button class="nav-tab" onclick="showSection('leaves')">Leave Requests</button>
+        <button class="nav-tab" onclick="showSection('visitors')">Visitors</button>
+      </div>
+
+      <!-- Apartments Section -->
+      <div id="apartments" class="section active">
+        <h2>Apartment Management</h2>
+        <button class="btn btn-small btn-success" onclick="openModal('apartmentModal')">Add Apartment</button>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Apartment No</th>
+                <th>Floor</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Resident Name</th>
+                <th>Join Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="apartmentsTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Residents Section -->
+      <div id="residents" class="section">
+        <h2>Resident Management</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Apartment</th>
+                <th>Floor</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="residentsTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Amenity Bookings Section -->
+      <div id="amenities" class="section">
+        <h2>Amenity Bookings</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Resident</th>
+                <th>Apartment</th>
+                <th>Amenity</th>
+                <th>Date</th>
+                <th>Time Slot</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="amenitiesTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Maintenance Section -->
+      <div id="maintenance" class="section">
+        <h2>Maintenance Requests</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Resident</th>
+                <th>Issue Type</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="maintenanceTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Security Section -->
+      <div id="security" class="section">
+        <h2>Security Staff Management</h2>
+        <button class="btn btn-small btn-success" onclick="openModal('securityModal')">Add Security Staff</button>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Shift Time</th>
+                <th>Gate Number</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="securityTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Maintenance Staff Section -->
+      <div id="maintenanceStaff" class="section">
+        <h2>Maintenance Staff Management</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Floor Number</th>
+                <th>Assigned Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="maintenanceStaffTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Notifications Section -->
+      <div id="notifications" class="section">
+        <h2>Send Notifications</h2>
+        <form id="notificationForm">
+          <div class="form-group">
+            <label>Recipient Type</label>
+            <select id="notif_type" onchange="loadRecipients()">
+              <option value="all">All Users</option>
+              <option value="resident">All Residents</option>
+              <option value="security">All Security Staff</option>
+              <option value="maintenance">All Maintenance Staff</option>
+              <option value="individual">Individual User</option>
+            </select>
+          </div>
+          <div class="form-group hidden" id="recipientGroup">
+            <label>Select Recipient</label>
+            <select id="notif_recipient"></select>
+          </div>
+          <div class="form-group">
+            <label>Title</label>
+            <input type="text" id="notif_title" required>
+          </div>
+          <div class="form-group">
+            <label>Message</label>
+            <textarea id="notif_message" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Send Notification</button>
+        </form>
+      </div>
+
+      <!-- Leave Requests Section -->
+      <div id="leaves" class="section">
+        <h2>Leave Requests</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Staff Name</th>
+                <th>Staff Type</th>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="leavesTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Visitors Section -->
+      <div id="visitors" class="section">
+        <h2>Visitor Logs</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Visitor Name</th>
+                <th>Phone</th>
+                <th>Resident</th>
+                <th>Status</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+              </tr>
+            </thead>
+            <tbody id="visitorsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apartment Modal -->
+  <div id="apartmentModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Add Apartment</h2>
+        <span class="close" onclick="closeModal('apartmentModal')">&times;</span>
+      </div>
+      <form id="apartmentForm">
+        <div class="form-group">
+          <label>Apartment Number</label>
+          <input type="text" id="apt_number" required>
+        </div>
+        <div class="form-group">
+          <label>Floor</label>
+          <input type="number" id="apt_floor" required>
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <input type="text" id="apt_type" placeholder="e.g., 2BHK, 3BHK" required>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="apt_status">
+            <option value="Vacant">Vacant</option>
+            <option value="Occupied">Occupied</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Security Modal -->
+  <div id="securityModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Add Security Staff</h2>
+        <span class="close" onclick="closeModal('securityModal')">&times;</span>
+      </div>
+      <form id="securityForm">
+        <div class="form-group">
+          <label>Name</label>
+          <input type="text" id="sec_name" required>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" id="sec_phone" required>
+        </div>
+        <div class="form-group">
+          <label>Shift Time</label>
+          <input type="text" id="sec_shift" placeholder="e.g., 9AM-5PM" required>
+        </div>
+        <div class="form-group">
+          <label>Gate Number</label>
+          <input type="text" id="sec_gate" placeholder="e.g., Gate 1" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="sec_password" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bill Modal -->
+  <div id="billModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Create Bill</h2>
+        <span class="close" onclick="closeModal('billModal')">&times;</span>
+      </div>
+      <form id="billForm">
+        <div class="form-group">
+          <label>Resident</label>
+          <select id="bill_resident" required></select>
+        </div>
+        <div class="form-group">
+          <label>Bill Type</label>
+          <select id="bill_type" required>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Water">Water</option>
+            <option value="Electricity">Electricity</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount</label>
+          <input type="number" id="bill_amount" required>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="bill_description"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="date" id="bill_due" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Create Bill</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/utils.js"></script>
+  <script src="../js/admin.js"></script>
+</body>
+</html>

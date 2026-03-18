@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maintenance Staff Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="dashboard">
+      <div class="dashboard-header">
+        <h1>Maintenance Staff Dashboard</h1>
+        <div class="user-info">
+          <span id="staffName">Maintenance Staff</span>
+          <button class="btn btn-small btn-danger" onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>My Floor</h3>
+          <p id="myFloor">-</p>
+        </div>
+        <div class="stat-card">
+          <h3>Pending Requests</h3>
+          <p id="pendingCount">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>In Progress</h3>
+          <p id="inProgressCount">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Completed</h3>
+          <p id="completedCount">0</p>
+        </div>
+      </div>
+
+      <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showSection('requests')">Maintenance Requests</button>
+        <button class="nav-tab" onclick="showSection('leave')">Leave Requests</button>
+        <button class="nav-tab" onclick="showSection('ratings')">My Ratings</button>
+        <button class="nav-tab" onclick="showSection('notifications')">Notifications</button>
+      </div>
+
+      <!-- Maintenance Requests Section -->
+      <div id="requests" class="section active">
+        <h2>Maintenance Requests for My Floor</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Resident</th>
+                <th>Apartment</th>
+                <th>Issue Type</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="requestsTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Leave Requests Section -->
+      <div id="leave" class="section">
+        <h2>Leave Requests</h2>
+        <button class="btn btn-small btn-success" onclick="openModal('leaveModal')">Request Leave</button>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Requested On</th>
+              </tr>
+            </thead>
+            <tbody id="leaveTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Ratings Section -->
+      <div id="ratings" class="section">
+        <h2>My Performance Ratings</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Resident</th>
+                <th>Issue Type</th>
+                <th>Rating</th>
+                <th>Feedback</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="ratingsTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Notifications Section -->
+      <div id="notifications" class="section">
+        <h2>Notifications from Admin</h2>
+        <div id="notificationsContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leave Request Modal -->
+  <div id="leaveModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Request Leave</h2>
+        <span class="close" onclick="closeModal('leaveModal')">&times;</span>
+      </div>
+      <form id="leaveForm">
+        <div class="form-group">
+          <label>Start Date</label>
+          <input type="date" id="leave_start" required>
+        </div>
+        <div class="form-group">
+          <label>End Date</label>
+          <input type="date" id="leave_end" required>
+        </div>
+        <div class="form-group">
+          <label>Reason</label>
+          <textarea id="leave_reason" required placeholder="Explain the reason for leave..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit Request</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/utils.js"></script>
+  <script>
+    checkAuth();
+    const user = getUserInfo();
+
+    function showSection(section) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(section).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    function openModal(modalId) {
+      if (modalId === 'leaveModal') {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('leave_start').setAttribute('min', today);
+        document.getElementById('leave_end').setAttribute('min', today);
+      }
+      document.getElementById(modalId).style.display = 'block';
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).style.display = 'none';
+    }
+
+    async function loadProfile() {
+      try {
+        const profile = await apiCall('/maintenance-staff/profile');
+        document.getElementById('staffName').textContent = profile.name;
+        document.getElementById('myFloor').textContent = profile.floorNumber ? `Floor ${profile.floorNumber}` : 'Not Assigned';
+      } catch (error) {
+        console.error('Error loading profile');
+      }
+    }
+
+    async function loadRequests() {
+      try {
+        const allRequests = await apiCall('/maintenance');
+        const residents = await apiCall('/resident');
+        
+        const myFloorRequests = allRequests.filter(req => {
+          const resident = residents.find(r => r._id === req.resident_id?._id || r._id === req.resident_id);
+          return resident && resident.floorNumber === user.floorNumber;
+        });
+
+        document.getElementById('pendingCount').textContent = 
+          myFloorRequests.filter(r => r.status === 'Pending').length;
+        document.getElementById('inProgressCount').textContent = 
+          myFloorRequests.filter(r => r.status === 'In Progress').length;
+        document.getElementById('completedCount').textContent = 
+          myFloorRequests.filter(r => r.status === 'Completed').length;
+
+        const tbody = document.getElementById('requestsTable');
+        tbody.innerHTML = myFloorRequests.map(req => {
+          const resident = residents.find(r => r._id === req.resident_id?._id || r._id === req.resident_id);
+          return `
+            <tr>
+              <td>${resident?.name || 'N/A'}</td>
+              <td>${resident?.apartmentNumber || 'N/A'}</td>
+              <td>${req.issue_type}</td>
+              <td>${req.description}</td>
+              <td><span class="badge badge-${req.status.toLowerCase().replace(' ', '-')}">${req.status}</span></td>
+              <td>${formatDate(req.request_date)}</td>
+              <td>
+                <select onchange="updateStatus('${req._id}', this.value)" ${req.status === 'Completed' ? 'disabled' : ''}>
+                  <option value="Pending" ${req.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                  <option value="In Progress" ${req.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                  <option value="Completed" ${req.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                </select>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('Error loading requests');
+      }
+    }
+
+    async function loadMyLeaves() {
+      try {
+        const leaves = await apiCall('/leave/my-leaves');
+        const tbody = document.getElementById('leaveTable');
+        tbody.innerHTML = leaves.map(leave => `
+          <tr>
+            <td>${new Date(leave.startDate).toLocaleDateString()}</td>
+            <td>${new Date(leave.endDate).toLocaleDateString()}</td>
+            <td>${leave.reason}</td>
+            <td><span class="badge badge-${leave.status.toLowerCase()}">${leave.status}</span></td>
+            <td>${formatDate(leave.createdAt)}</td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading leaves');
+      }
+    }
+
+    async function loadRatings() {
+      try {
+        const allRequests = await apiCall('/maintenance');
+        const myRatings = allRequests.filter(req => req.rating && req.assignedTo === (user.id || user._id));
+        
+        const tbody = document.getElementById('ratingsTable');
+        if (myRatings.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-light);">No ratings yet</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = myRatings.map(req => `
+          <tr>
+            <td>${req.resident_id?.name || 'N/A'}</td>
+            <td>${req.issue_type}</td>
+            <td>${'⭐'.repeat(req.rating)}</td>
+            <td>${req.feedback || '-'}</td>
+            <td>${formatDate(req.updatedAt)}</td>
+          </tr>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading ratings');
+      }
+    }
+
+    async function loadNotifications() {
+      try {
+        const notifications = await apiCall('/notification/my-notifications');
+        const container = document.getElementById('notificationsContainer');
+        
+        if (notifications.length === 0) {
+          container.innerHTML = '<p style="text-align: center; color: var(--text-light); padding: 40px;">No notifications</p>';
+          return;
+        }
+        
+        container.innerHTML = notifications.map(notif => `
+          <div style="background: ${notif.isRead ? 'white' : 'var(--primary-light)'}; padding: 20px; border-radius: 12px; margin-bottom: 16px; border-left: 4px solid var(--primary);">
+            <h4 style="margin-bottom: 8px;">${notif.title}</h4>
+            <p style="color: var(--text); margin-bottom: 8px;">${notif.message}</p>
+            <p style="font-size: 12px; color: var(--text-light);">${formatDate(notif.createdAt)}</p>
+            ${!notif.isRead ? `<button class="btn btn-small" onclick="markAsRead('${notif._id}')" style="margin-top: 8px;">Mark as Read</button>` : ''}
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading notifications');
+      }
+    }
+
+    async function updateStatus(id, status) {
+      try {
+        await apiCall(`/maintenance/${id}`, 'PUT', { status });
+        showNotification('Status updated successfully');
+        loadRequests();
+      } catch (error) {
+        console.error('Error updating status');
+      }
+    }
+
+    async function markAsRead(id) {
+      try {
+        await apiCall(`/notification/${id}/read`, 'PUT');
+        loadNotifications();
+      } catch (error) {}
+    }
+
+    document.getElementById('leaveForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userData = getUserInfo();
+      try {
+        await apiCall('/leave', 'POST', {
+          staffType: 'maintenance',
+          staffId: userData.id || userData._id,
+          staffName: userData.name,
+          startDate: document.getElementById('leave_start').value,
+          endDate: document.getElementById('leave_end').value,
+          reason: document.getElementById('leave_reason').value
+        });
+        showNotification('Leave request submitted to admin');
+        closeModal('leaveModal');
+        e.target.reset();
+        loadMyLeaves();
+      } catch (error) {
+        console.error('Error submitting leave');
+      }
+    });
+
+    // Auto-refresh
+    setInterval(() => {
+      loadRequests();
+      loadNotifications();
+    }, 30000);
+
+    // Initial Load
+    loadProfile();
+    loadRequests();
+    loadMyLeaves();
+    loadRatings();
+    loadNotifications();
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resident Registration</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <h2>Resident Registration</h2>
+      
+      <form id="registerForm">
+        <div class="form-group">
+          <label>Name</label>
+          <input type="text" id="name" placeholder="Your name" required>
+        </div>
+
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" id="phone" placeholder="9876543210" required>
+        </div>
+
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="email" placeholder="your@email.com" required>
+        </div>
+
+        <div class="form-group">
+          <label>Apartment Number</label>
+          <input type="text" id="apartmentNumber" placeholder="A-101" required>
+        </div>
+
+        <div class="form-group">
+          <label>Floor Number</label>
+          <input type="number" id="floorNumber" placeholder="1" required>
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="password" placeholder="Password" required>
+        </div>
+
+        <button type="submit" class="btn">Register</button>
+        <button type="button" class="btn btn-secondary" onclick="window.location.href='/'">Back</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      try {
+        const response = await fetch('http://localhost:5000/api/resident/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('name').value,
+            phone: document.getElementById('phone').value,
+            email: document.getElementById('email').value,
+            apartmentNumber: document.getElementById('apartmentNumber').value,
+            floorNumber: parseInt(document.getElementById('floorNumber').value),
+            password: document.getElementById('password').value
+          })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          alert('✅ Registration successful! Please login.');
+          window.location.href = '/';
+        } else {
+          alert('❌ ' + result.message);
+        }
+      } catch (error) {
+        alert('❌ Server error');
+      }
+    });
+  </script>
+</body>
+</html>

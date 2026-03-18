@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visitor Management - Security</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="dashboard-header">
+      <h1>Visitor Management</h1>
+      <div class="user-info">
+        <span id="userName"></span>
+        <button class="btn btn-small" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <nav class="nav-links">
+      <a href="security-dashboard.html">Dashboard</a>
+      <a href="visitor-management.html" class="active">Visitor Management</a>
+    </nav>
+
+    <main>
+      <section class="visitor-form-section">
+        <h2>Register New Visitor</h2>
+        <form id="visitorForm">
+          <div class="form-group">
+            <label for="visitorName">Visitor Name</label>
+            <input type="text" id="visitorName" required>
+          </div>
+
+          <div class="form-group">
+            <label for="visitorPhone">Visitor Phone</label>
+            <input type="text" id="visitorPhone" required>
+          </div>
+
+          <div class="form-group">
+            <label for="residentSelect">Select Resident</label>
+            <select id="residentSelect" required>
+              <option value="">Choose a resident...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="purpose">Purpose of Visit</label>
+            <textarea id="purpose" placeholder="Enter purpose of visit..."></textarea>
+          </div>
+
+          <button type="submit" class="btn">Register Visitor</button>
+        </form>
+      </section>
+
+      <section class="visitor-requests-section">
+        <h2>Visitor Requests</h2>
+        <div class="filter-tabs">
+          <button class="filter-btn active" data-status="all">All</button>
+          <button class="filter-btn" data-status="pending">Pending</button>
+          <button class="filter-btn" data-status="approved">Approved</button>
+          <button class="filter-btn" data-status="rejected">Rejected</button>
+        </div>
+
+        <div class="table-container">
+          <table class="visitor-table">
+            <thead>
+              <tr>
+                <th>Visitor Name</th>
+                <th>Phone</th>
+                <th>Resident</th>
+                <th>Purpose</th>
+                <th>Status</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="visitorTableBody">
+              <!-- Visitor requests will be populated here -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="notificationModal" class="modal">
+    <div class="modal-content">
+      <h3>Visitor Request Notification</h3>
+      <p id="notificationMessage"></p>
+      <div class="modal-actions">
+        <button class="btn btn-success" id="approveBtn">Approve</button>
+        <button class="btn btn-danger" id="rejectBtn">Reject</button>
+        <button class="btn btn-secondary" id="closeBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/utils.js"></script>
+  <script>
+    let currentFilter = 'all';
+    let currentVisitorId = null;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAuth();
+      loadUserInfo();
+      loadResidents();
+      loadVisitorRequests();
+    });
+
+    // Load user info
+    function loadUserInfo() {
+      const user = getUserInfo();
+      document.getElementById('userName').textContent = user.name;
+    }
+
+    // Load residents
+    async function loadResidents() {
+      try {
+        const residents = await apiCall('/resident', 'GET');
+        const select = document.getElementById('residentSelect');
+        
+        residents.forEach(resident => {
+          if (resident.isApproved) {
+            const option = document.createElement('option');
+            option.value = resident._id;
+            option.textContent = `${resident.name} - ${resident.apartmentNumber}`;
+            select.appendChild(option);
+          }
+        });
+      } catch (error) {
+        console.error('Error loading residents:', error);
+      }
+    }
+
+    // Load visitor requests
+    async function loadVisitorRequests() {
+      try {
+        const requests = await apiCall('/visitor', 'GET');
+        displayVisitorRequests(requests);
+      } catch (error) {
+        console.error('Error loading visitor requests:', error);
+      }
+    }
+
+    // Display visitor requests
+    function displayVisitorRequests(requests) {
+      const tbody = document.getElementById('visitorTableBody');
+      tbody.innerHTML = '';
+
+      const filteredRequests = currentFilter === 'all' 
+        ? requests 
+        : requests.filter(req => req.request_status === currentFilter);
+
+      filteredRequests.forEach(request => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${request.visitor_name}</td>
+          <td>${request.phone}</td>
+          <td>${request.resident_id?.name || 'N/A'}</td>
+          <td>${request.purpose || 'N/A'}</td>
+          <td><span class="status ${request.request_status.toLowerCase()}">${request.request_status}</span></td>
+          <td>${formatDate(request.check_in_time)}</td>
+          <td>${request.check_out_time ? formatDate(request.check_out_time) : 'Not checked out'}</td>
+          <td>
+            ${request.request_status === 'Pending' ? 
+              `<button class="btn btn-small btn-success" onclick="showNotificationModal('${request._id}')">Notify</button>` : 
+              ''}
+            ${request.request_status === 'Approved' && !request.check_out_time ? 
+              `<button class="btn btn-small btn-warning" onclick="checkOut('${request._id}')">Check Out</button>` : 
+              ''}
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // Filter tabs
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentFilter = this.dataset.status;
+        loadVisitorRequests();
+      });
+    });
+
+    // Visitor form submission
+    document.getElementById('visitorForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const data = {
+        visitor_name: document.getElementById('visitorName').value,
+        phone: document.getElementById('visitorPhone').value,
+        resident_id: document.getElementById('residentSelect').value,
+        purpose: document.getElementById('purpose').value
+      };
+
+      try {
+        await apiCall('/visitor', 'POST', data);
+        showNotification('Visitor registered successfully!');
+        document.getElementById('visitorForm').reset();
+        loadVisitorRequests();
+      } catch (error) {
+        console.error('Error registering visitor:', error);
+      }
+    });
+
+    // Show notification modal
+    function showNotificationModal(visitorId) {
+      currentVisitorId = visitorId;
+      document.getElementById('notificationModal').style.display = 'block';
+      
+      // Get visitor details
+      apiCall(`/visitor/${visitorId}`).then(visitor => {
+        document.getElementById('notificationMessage').textContent = 
+          `Visitor ${visitor.visitor_name} is waiting to meet ${visitor.resident_id?.name}. Notify resident?`;
+      }).catch(err => console.error(err));
+    }
+
+    // Approve visitor
+    document.getElementById('approveBtn').addEventListener('click', async () => {
+      try {
+        await apiCall(`/visitor/${currentVisitorId}/approve`, 'PUT');
+        showNotification('Visitor approved and resident notified!');
+        document.getElementById('notificationModal').style.display = 'none';
+        loadVisitorRequests();
+      } catch (error) {
+        console.error('Error approving visitor:', error);
+      }
+    });
+
+    // Reject visitor
+    document.getElementById('rejectBtn').addEventListener('click', async () => {
+      try {
+        await apiCall(`/visitor/${currentVisitorId}/reject`, 'PUT');
+        showNotification('Visitor request rejected!');
+        document.getElementById('notificationModal').style.display = 'none';
+        loadVisitorRequests();
+      } catch (error) {
+        console.error('Error rejecting visitor:', error);
+      }
+    });
+
+    // Close modal
+    document.getElementById('closeBtn').addEventListener('click', () => {
+      document.getElementById('notificationModal').style.display = 'none';
+    });
+
+    // Check out visitor
+    async function checkOut(visitorId) {
+      try {
+        await apiCall(`/visitor/${visitorId}/checkout`, 'PUT');
+        showNotification('Visitor checked out successfully!');
+        loadVisitorRequests();
+      } catch (error) {
+        console.error('Error checking out visitor:', error);
+      }
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const modal = document.getElementById('notificationModal');
+      if (event.target === modal) {
+        modal.style.display = 'none';
+      }
+    }
+  </script>
+
+  <style>
+    .visitor-form-section {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    .visitor-requests-section {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border: 1px solid #ddd;
+      background: white;
+      cursor: pointer;
+      border-radius: 5px;
+      transition: all 0.3s;
+    }
+
+    .filter-btn.active {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .visitor-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .visitor-table th,
+    .visitor-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .visitor-table th {
+      background: #f8f9fa;
+      font-weight: 600;
+    }
+
+    .status {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status.pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .status.approved {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status.rejected {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+      background-color: white;
+      margin: 15% auto;
+      padding: 20px;
+      border-radius: 10px;
+      width: 80%;
+      max-width: 500px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    @media (max-width: 768px) {
+      .filter-tabs {
+        flex-wrap: wrap;
+      }
+      
+      .table-container {
+        overflow-x: auto;
+      }
+      
+      .visitor-table {
+        min-width: 600px;
+      }
+    }
+  </style>
+</body>
+</html>
